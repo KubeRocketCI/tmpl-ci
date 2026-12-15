@@ -16,6 +16,7 @@ Each template calls one workflow from a small `.github/workflows/ci.yml`. The ch
 | `ansible.yml` | `ansible-lint`, syntax check and a run of `tests/test.yml` on localhost |
 | `antora.yml` | Antora site build (npm or pnpm), Docker image build, HTTP smoke test |
 | `python.yml` | `flake8`, `pylint`, `pytest`, Docker image build, HTTP smoke test |
+| `operator.yml` | `make manifests generate` with a clean-diff check, `make vet lint`, `make test` (envtest), Docker image build |
 | `node.yml` | install, lint, type-check, format check, tests with coverage, build, Docker image build, HTTP smoke test (npm or pnpm) |
 
 ## Use in a template

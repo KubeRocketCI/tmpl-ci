@@ -1,0 +1,36 @@
+name: Operator SDK template
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: Generate code and manifests
+        run: make manifests generate
+
+      - name: Check generated files are committed
+        run: git diff --exit-code
+
+      - name: Format and vet
+        run: make fmt vet
+
+      - name: Lint
+        run: make lint
+
+      - name: Test (envtest)
+        run: make test
+
+      - name: Build image
+        run: docker build -t template-smoke .
