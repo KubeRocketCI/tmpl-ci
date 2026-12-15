@@ -1,0 +1,45 @@
+# tmpl-ci
+
+Reusable GitHub Actions workflows for the KubeRocketCI template repositories (`tmpl-*`).
+
+Each template calls one workflow from a small `.github/workflows/ci.yml`. The checks live here, so a fix is made once.
+
+## Workflows
+
+| Workflow | Checks |
+|---|---|
+| `maven.yml` | `mvn verify`, Docker image build, HTTP smoke test |
+| `node.yml` | install, lint, type-check, format check, tests with coverage, build, Docker image build, HTTP smoke test (npm or pnpm) |
+
+## Use in a template
+
+```yaml
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  ci:
+    if: github.repository_owner == 'KubeRocketCI'
+    uses: KubeRocketCI/tmpl-ci/.github/workflows/maven.yml@v1
+    with:
+      java-version: "21"
+```
+
+The `if` line makes the job skip in a customer's repository that was cloned from the template.
+
+Inputs:
+
+- `maven.yml`: `java-version` (required), `smoke-path` (default `/api/hello`), `port` (default `8080`).
+- `node.yml`: `node-version` (required), `package-manager` (`npm` or `pnpm`, default `npm`), `smoke-path` (default `/`), `port` (default `8080`).
+
+## Versioning
+
+Templates reference the moving major tag `@v1`. Breaking changes get a new major tag.
+
+## License
+
+Apache License 2.0, see [LICENSE](LICENSE).

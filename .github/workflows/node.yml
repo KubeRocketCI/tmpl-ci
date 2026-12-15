@@ -1,0 +1,68 @@
+name: Node template
+
+on:
+  workflow_call:
+    inputs:
+      package-manager:
+        description: npm or pnpm
+        required: false
+        type: string
+        default: npm
+      node-version:
+        description: Node.js version used to build and test
+        required: true
+        type: string
+      smoke-path:
+        description: HTTP path requested from the running container
+        required: false
+        type: string
+        default: /
+      port:
+        description: Port the container listens on
+        required: false
+        type: string
+        default: "8080"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+        if: inputs.package-manager == 'pnpm'
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ inputs.node-version }}
+          cache: ${{ inputs.package-manager }}
+
+      - name: Install
+        run: |
+          if [ "${{ inputs.package-manager }}" = "pnpm" ]; then pnpm install --frozen-lockfile; else npm ci; fi
+
+      - name: Lint, type-check, format, test and build
+        run: |
+          PM="${{ inputs.package-manager }}"
+          $PM run lint
+          $PM run type-check
+          $PM run format:check
+          $PM run test:coverage
+          $PM run build
+
+      - name: Build image
+        run: docker build -t template-smoke .
+
+      - name: Smoke test
+        run: |
+          docker run -d --name smoke -p "${{ inputs.port }}:${{ inputs.port }}" template-smoke
+          for _ in $(seq 1 30); do
+            if curl -fsS "http://localhost:${{ inputs.port }}${{ inputs.smoke-path }}"; then echo; exit 0; fi
+            sleep 2
+          done
+          docker logs smoke
+          exit 1
