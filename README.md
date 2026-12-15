@@ -11,6 +11,9 @@ Each template calls one workflow from a small `.github/workflows/ci.yml`. The ch
 | `maven.yml` | `mvn verify`, Docker image build, HTTP smoke test |
 | `gradle.yml` | `./gradlew build` (Checkstyle, tests, coverage check), Docker image build, HTTP smoke test |
 | `native.yml` | `make` or `cmake` build and unit tests for the C and C++ templates, Docker image build, HTTP smoke test |
+| `go.yml` | `gofmt`, `go vet`, `go test -race`, binary build, Docker image build, HTTP smoke test |
+| `terraform.yml` | `terraform fmt -check`, `init -backend=false`, `validate` |
+| `ansible.yml` | `ansible-lint`, syntax check and a run of `tests/test.yml` on localhost |
 | `node.yml` | install, lint, type-check, format check, tests with coverage, build, Docker image build, HTTP smoke test (npm or pnpm) |
 
 ## Use in a template
@@ -39,6 +42,9 @@ Inputs:
 - `gradle.yml`: `java-version` (required), `smoke-path` (default `/api/hello`), `port` (default `8080`).
 - `native.yml`: `build-tool` (`make` or `cmake`, required), `lib-dir` (required), `smoke-path` (default `/`), `port` (default `8080`).
 - `node.yml`: `node-version` (required), `package-manager` (`npm` or `pnpm`, default `npm`), `smoke-path` (default `/`), `port` (default `8080`).
+- `go.yml`: `smoke-path` (default `/`), `port` (default `8080`). The Go version comes from `go.mod`.
+- `terraform.yml`: `terraform-version` (required), `working-directory` (default `.`).
+- `ansible.yml`: `role-name` (default `hello`), `python-version` (default `3.13`).
 
 ## Versioning
 

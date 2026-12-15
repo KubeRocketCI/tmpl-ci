@@ -1,0 +1,41 @@
+name: Terraform module template
+
+on:
+  workflow_call:
+    inputs:
+      terraform-version:
+        description: Terraform version to install
+        required: true
+        type: string
+      working-directory:
+        description: Directory with the Terraform configuration
+        required: false
+        type: string
+        default: .
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: ${{ inputs.terraform-version }}
+          terraform_wrapper: false
+
+      - name: Format
+        run: terraform fmt -check -recursive -diff
+
+      - name: Init
+        run: terraform init -backend=false -input=false
+
+      - name: Validate
+        run: terraform validate
