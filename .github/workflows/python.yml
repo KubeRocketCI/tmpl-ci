@@ -41,7 +41,7 @@ jobs:
         run: python -m flake8 --max-line-length 120 --exclude .git,__pycache__,build,dist,.venv .
 
       - name: pylint
-        run: python -m pylint $(git ls-files '*.py')
+        run: git ls-files -z '*.py' | xargs -0 python -m pylint
 
       - name: Test
         run: python -m pytest
