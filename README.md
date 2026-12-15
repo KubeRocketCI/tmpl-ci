@@ -12,7 +12,7 @@ Each template calls one workflow from a small `.github/workflows/ci.yml`. The ch
 | `gradle.yml` | `./gradlew build` (Checkstyle, tests, coverage check), Docker image build, HTTP smoke test |
 | `native.yml` | `make` or `cmake` build and unit tests for the C and C++ templates, Docker image build, HTTP smoke test |
 | `go.yml` | `gofmt`, `go vet`, `go test -race`, binary build, Docker image build, HTTP smoke test |
-| `terraform.yml` | `terraform fmt -check`, `init -backend=false`, `validate` |
+| `terraform.yml` | `terraform fmt -check`, `init -backend=false`, `validate`, `terraform test` when `tests/*.tftest.hcl` exist |
 | `ansible.yml` | `ansible-lint`, syntax check and a run of `tests/test.yml` on localhost |
 | `node.yml` | install, lint, type-check, format check, tests with coverage, build, Docker image build, HTTP smoke test (npm or pnpm) |
 
