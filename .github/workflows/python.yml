@@ -1,0 +1,60 @@
+name: Python template
+
+on:
+  workflow_call:
+    inputs:
+      python-version:
+        description: Python version used to lint and test
+        required: false
+        type: string
+        default: "3.13"
+      smoke-path:
+        description: HTTP path requested from the running container
+        required: false
+        type: string
+        default: /
+      port:
+        description: Port the container listens on
+        required: false
+        type: string
+        default: "8080"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ inputs.python-version }}
+          cache: pip
+
+      - name: Install
+        run: pip install -r requirements.txt
+
+      - name: flake8
+        run: python -m flake8 --max-line-length 120 --exclude .git,__pycache__,build,dist,.venv .
+
+      - name: pylint
+        run: python -m pylint $(git ls-files '*.py')
+
+      - name: Test
+        run: python -m pytest
+
+      - name: Build image
+        run: docker build -t template-smoke .
+
+      - name: Smoke test
+        run: |
+          docker run -d --name smoke -p "${{ inputs.port }}:${{ inputs.port }}" template-smoke
+          for _ in $(seq 1 30); do
+            if curl -fsS "http://localhost:${{ inputs.port }}${{ inputs.smoke-path }}"; then echo; exit 0; fi
+            sleep 2
+          done
+          docker logs smoke
+          exit 1
