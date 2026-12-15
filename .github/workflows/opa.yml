@@ -1,0 +1,32 @@
+name: OPA policies template
+
+on:
+  workflow_call:
+    inputs:
+      opa-version:
+        description: OPA version to install
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: open-policy-agent/setup-opa@v2
+        with:
+          version: ${{ inputs.opa-version }}
+
+      - name: Format
+        run: opa fmt --fail .
+
+      - name: Check
+        run: opa check --strict --bundle ./
+
+      - name: Test
+        run: opa test --bundle ./ --verbose --format pretty

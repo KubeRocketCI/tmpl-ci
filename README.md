@@ -18,6 +18,7 @@ Each template calls one workflow from a small `.github/workflows/ci.yml`. The ch
 | `python.yml` | `flake8`, `pylint`, `pytest`, Docker image build, HTTP smoke test |
 | `operator.yml` | `make manifests generate` with a clean-diff check, `make vet lint`, `make test` (envtest), Docker image build |
 | `docker.yml` | `hadolint`, Docker image build, optional smoke command inside the image |
+| `opa.yml` | `opa fmt --fail`, `opa check --strict`, `opa test` |
 | `node.yml` | install, lint, type-check, format check, tests with coverage, build, Docker image build, HTTP smoke test (npm or pnpm) |
 
 ## Use in a template
@@ -49,6 +50,7 @@ Inputs:
 - `python.yml`: `python-version` (default `3.13`), `smoke-path` (default `/`), `port` (default `8080`).
 - `docker.yml`: `smoke-command` (optional shell command run in the image).
 - `operator.yml`: no inputs.
+- `opa.yml`: `opa-version` (required).
 - `node.yml`: `node-version` (required), `package-manager` (`npm` or `pnpm`, default `npm`), `smoke-path` (default `/`), `port` (default `8080`).
 - `go.yml`: `smoke-path` (default `/`), `port` (default `8080`). The Go version comes from `go.mod`.
 - `terraform.yml`: `terraform-version` (required), `working-directory` (default `.`).
