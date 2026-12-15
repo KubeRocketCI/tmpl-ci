@@ -1,0 +1,32 @@
+name: Dockerfile template
+
+on:
+  workflow_call:
+    inputs:
+      smoke-command:
+        description: Command run inside the built image; the job fails if it exits non-zero
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Lint Dockerfile
+        run: docker run --rm -i hadolint/hadolint < Dockerfile
+
+      - name: Build image
+        run: docker build -t template-smoke .
+
+      - name: Smoke test
+        if: inputs.smoke-command != ''
+        env:
+          SMOKE_COMMAND: ${{ inputs.smoke-command }}
+        run: docker run --rm --entrypoint sh template-smoke -c "$SMOKE_COMMAND"
