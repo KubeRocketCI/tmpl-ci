@@ -9,6 +9,8 @@ Each template calls one workflow from a small `.github/workflows/ci.yml`. The ch
 | Workflow | Checks |
 |---|---|
 | `maven.yml` | `mvn verify`, Docker image build, HTTP smoke test |
+| `gradle.yml` | `./gradlew build` (Checkstyle, tests, coverage check), Docker image build, HTTP smoke test |
+| `native.yml` | `make` or `cmake` build and unit tests for the C and C++ templates, Docker image build, HTTP smoke test |
 | `node.yml` | install, lint, type-check, format check, tests with coverage, build, Docker image build, HTTP smoke test (npm or pnpm) |
 
 ## Use in a template
@@ -34,6 +36,8 @@ The `if` line makes the job skip in a customer's repository that was cloned from
 Inputs:
 
 - `maven.yml`: `java-version` (required), `smoke-path` (default `/api/hello`), `port` (default `8080`).
+- `gradle.yml`: `java-version` (required), `smoke-path` (default `/api/hello`), `port` (default `8080`).
+- `native.yml`: `build-tool` (`make` or `cmake`, required), `lib-dir` (required), `smoke-path` (default `/`), `port` (default `8080`).
 - `node.yml`: `node-version` (required), `package-manager` (`npm` or `pnpm`, default `npm`), `smoke-path` (default `/`), `port` (default `8080`).
 
 ## Versioning

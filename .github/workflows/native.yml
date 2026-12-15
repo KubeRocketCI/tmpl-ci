@@ -1,0 +1,61 @@
+name: Native (C/C++) template
+
+on:
+  workflow_call:
+    inputs:
+      build-tool:
+        description: make or cmake
+        required: true
+        type: string
+      lib-dir:
+        description: Directory with the bundled shared libraries, used to run the CMake test binary
+        required: true
+        type: string
+      smoke-path:
+        description: HTTP path requested from the running container
+        required: false
+        type: string
+        default: /
+      port:
+        description: Port the container listens on
+        required: false
+        type: string
+        default: "8080"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build and test (make)
+        if: inputs.build-tool == 'make'
+        run: |
+          make build
+          make test
+
+      - name: Build and test (cmake)
+        if: inputs.build-tool == 'cmake'
+        run: |
+          mkdir -p build
+          cd build
+          cmake ..
+          make
+          LD_LIBRARY_PATH="../${{ inputs.lib-dir }}" ../target/test_main
+
+      - name: Build image
+        run: docker build -t template-smoke .
+
+      - name: Smoke test
+        run: |
+          docker run -d --name smoke -p "${{ inputs.port }}:${{ inputs.port }}" template-smoke
+          for _ in $(seq 1 30); do
+            if curl -fsS "http://localhost:${{ inputs.port }}${{ inputs.smoke-path }}"; then echo; exit 0; fi
+            sleep 2
+          done
+          docker logs smoke
+          exit 1
