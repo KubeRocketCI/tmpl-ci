@@ -1,0 +1,38 @@
+name: Helm chart template
+
+on:
+  workflow_call:
+    inputs:
+      chart-path:
+        description: Path to the chart directory
+        required: false
+        type: string
+        default: .
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: azure/setup-helm@v5
+
+      - name: Helm lint
+        run: helm lint --strict "${{ inputs.chart-path }}"
+
+      - name: Render templates
+        run: helm template ci-test "${{ inputs.chart-path }}" > /dev/null
+
+      - name: Chart testing lint
+        if: hashFiles('ct.yaml') != ''
+        env:
+          CHART_PATH: ${{ inputs.chart-path }}
+        run: |
+          args=(--charts "$CHART_PATH" --config ct.yaml)
+          [ -f lintconf.yaml ] && args+=(--lint-conf lintconf.yaml)
+          [ -f chart_schema.yaml ] && args+=(--chart-yaml-schema chart_schema.yaml)
+          docker run --rm -v "$GITHUB_WORKSPACE:/w" -w /w quay.io/helmpack/chart-testing:latest ct lint "${args[@]}"
