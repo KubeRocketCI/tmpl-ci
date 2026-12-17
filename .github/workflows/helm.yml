@@ -22,7 +22,15 @@ jobs:
       - uses: azure/setup-helm@v5
 
       - name: Build chart dependencies
-        run: helm dependency build "${{ inputs.chart-path }}"
+        env:
+          CHART_PATH: ${{ inputs.chart-path }}
+        run: |
+          i=0
+          for url in $(sed -n 's/^[[:space:]-]*repository:[[:space:]]*\(https\?:\/\/[^[:space:]]*\).*/\1/p' "$CHART_PATH/Chart.yaml" | sort -u); do
+            helm repo add "repo-$i" "$url"
+            i=$((i+1))
+          done
+          helm dependency build "$CHART_PATH"
 
       - name: Helm lint
         run: helm lint --strict "${{ inputs.chart-path }}"
