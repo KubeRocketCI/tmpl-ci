@@ -31,7 +31,7 @@ for repo in "${REPOS[@]}"; do
   # Required checks = successful GitHub Actions check runs on the head of the default branch
   # (Dependabot and other apps also report check runs, those must not become required).
   checks=$(gh api "repos/$ORG/$repo/commits/$sha/check-runs?per_page=100" \
-    --jq '[.check_runs[] | select(.conclusion=="success" and .app.slug=="github-actions") | .name] | unique' | tr -d '\r')
+    --jq '[.check_runs[] | select(.conclusion=="success" and .app.slug=="github-actions" and .name!="Dependabot") | .name] | unique' | tr -d '\r')
   if [ "$checks" = "[]" ]; then
     echo "  WARN: no successful check on $branch, ruleset gets no required status check"
   else
