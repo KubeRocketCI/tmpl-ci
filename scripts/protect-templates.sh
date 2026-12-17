@@ -43,8 +43,11 @@ for repo in "${REPOS[@]}"; do
     -F allow_auto_merge=true -F delete_branch_on_merge=true \
     -f squash_merge_commit_title=PR_TITLE -f squash_merge_commit_message=PR_BODY
 
+  # Fails while the organization forbids it. Dependabot auto-approve then needs an org owner to
+  # enable "Allow GitHub Actions to create and approve pull requests" in the org Actions settings.
   run gh api -X PUT "repos/$ORG/$repo/actions/permissions/workflow" \
-    -f default_workflow_permissions=read -F can_approve_pull_request_reviews=true
+    -f default_workflow_permissions=read -F can_approve_pull_request_reviews=true \
+    || echo "  WARN: could not allow GitHub Actions to approve pull requests (organization setting)"
 
   body=$(jq -n --arg name "$RULESET_NAME" --argjson checks "$checks" '
     {
