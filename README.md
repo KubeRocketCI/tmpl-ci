@@ -19,7 +19,8 @@ Each template calls one workflow from a small `.github/workflows/ci.yml`. The ch
 | `operator.yml` | `make manifests generate` with a clean-diff check, `make vet lint`, `make test` (envtest), Docker image build |
 | `docker.yml` | `hadolint`, Docker image build, optional smoke command inside the image |
 | `opa.yml` | `opa fmt --fail`, `opa check --strict`, `opa test` |
-| `helm.yml` | `helm lint --strict`, `helm template`, and `ct lint` when `ct.yaml` exists |
+| `helm.yml` | `helm dependency build`, `helm lint --strict`, `helm template`, and `ct lint` when `ct.yaml` exists |
+| `dependabot-automerge.yml` | For Dependabot PRs only: approve and enable squash auto-merge for patch and minor updates |
 | `node.yml` | install, lint, type-check, format check, tests with coverage, build, Docker image build, HTTP smoke test (npm or pnpm) |
 
 ## Use in a template
@@ -53,10 +54,36 @@ Inputs:
 - `operator.yml`: no inputs.
 - `opa.yml`: `opa-version` (required).
 - `helm.yml`: `chart-path` (default `.`).
+- `dependabot-automerge.yml`: no inputs. The caller needs `contents: write` and `pull-requests: write`.
 - `node.yml`: `node-version` (required), `package-manager` (`npm` or `pnpm`, default `npm`), `smoke-path` (default `/`), `port` (default `8080`).
 - `go.yml`: `smoke-path` (default `/`), `port` (default `8080`). The Go version comes from `go.mod`.
 - `terraform.yml`: `terraform-version` (required), `working-directory` (default `.`).
 - `ansible.yml`: `role-name` (default `hello`), `python-version` (default `3.13`).
+
+## Dependabot auto-merge
+
+Each template has a weekly, grouped `.github/dependabot.yml` and a `dependabot-automerge.yml` workflow that calls the reusable workflow:
+
+```yaml
+name: Dependabot auto-merge
+on: pull_request
+jobs:
+  automerge:
+    if: github.actor == 'dependabot[bot]' && github.repository_owner == 'KubeRocketCI'
+    permissions:
+      contents: write
+      pull-requests: write
+    uses: KubeRocketCI/tmpl-ci/.github/workflows/dependabot-automerge.yml@v1
+```
+
+Patch and minor updates are approved and auto-merged once the required check passes. Major updates and GitHub Actions updates are left for manual review.
+
+## Branch protection
+
+`scripts/protect-templates.sh [--dry-run] [repo ...]` applies the settings to all `tmpl-*` repositories (or the repositories given). It needs `gh` with repository admin rights and `jq`, and it can be run again at any time.
+
+- Merge settings: squash only, auto-merge on, merged branches deleted, GitHub Actions may approve pull requests.
+- Ruleset `main protection`: pull request with 1 approval, no force push, no deletion. The required status checks are the successful check runs on the head of `main`. Repository admins can bypass through a pull request.
 
 ## Versioning
 

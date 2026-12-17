@@ -21,6 +21,9 @@ jobs:
 
       - uses: azure/setup-helm@v5
 
+      - name: Build chart dependencies
+        run: helm dependency build "${{ inputs.chart-path }}"
+
       - name: Helm lint
         run: helm lint --strict "${{ inputs.chart-path }}"
 
