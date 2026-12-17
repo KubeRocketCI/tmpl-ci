@@ -1,0 +1,59 @@
+name: .NET template
+
+on:
+  workflow_call:
+    inputs:
+      dotnet-version:
+        description: .NET SDK version passed to actions/setup-dotnet
+        required: false
+        type: string
+        default: 10.0.x
+      smoke-path:
+        description: HTTP path requested from the running container
+        required: false
+        type: string
+        default: /
+      port:
+        description: Port the container listens on
+        required: false
+        type: string
+        default: "8080"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: ${{ inputs.dotnet-version }}
+
+      - name: Restore
+        run: dotnet restore
+
+      - name: Build
+        run: dotnet build --no-restore
+
+      - name: Test
+        run: dotnet test --no-build /p:CollectCoverage=true /p:CoverletOutputFormat=opencover
+
+      - name: Publish
+        run: dotnet publish --configuration Release --output app
+
+      - name: Build image
+        run: docker build -t template-smoke .
+
+      - name: Smoke test
+        run: |
+          docker run -d --name smoke -p "${{ inputs.port }}:${{ inputs.port }}" template-smoke
+          for _ in $(seq 1 30); do
+            if curl -fsS "http://localhost:${{ inputs.port }}${{ inputs.smoke-path }}"; then echo; exit 0; fi
+            sleep 2
+          done
+          docker logs smoke
+          exit 1
