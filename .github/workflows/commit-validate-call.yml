@@ -1,0 +1,12 @@
+name: commit-validate
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  commit-validate:
+    uses: ./.github/workflows/commit-validate.yml
