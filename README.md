@@ -21,6 +21,7 @@ Each template calls one workflow from a small `.github/workflows/ci.yml`. The ch
 | `opa.yml` | `opa fmt --fail`, `opa check --strict`, `opa test` |
 | `helm.yml` | `helm dependency build`, `helm lint --strict`, `helm template`, and `ct lint` when `ct.yaml` exists |
 | `dependabot-automerge.yml` | For Dependabot PRs only: approve and enable squash auto-merge for patch and minor updates |
+| `commit-validate.yml` | Pull request title must look like `fix: Capitalized message` (types `fix`, `feat`, `docs`, `style`, `refactor`, `test`, `chore`, `ci`, `build`, `perf`, `revert`); skipped for Dependabot |
 | `node.yml` | install, lint, type-check, format check, tests with coverage, build, Docker image build, HTTP smoke test (npm or pnpm) |
 
 ## Use in a template
@@ -77,6 +78,22 @@ jobs:
 ```
 
 Patch and minor updates are approved and auto-merged once the required check passes. Major updates and GitHub Actions updates are left for manual review.
+
+## Commit validate
+
+Templates are squash-merged with the pull request title as the commit title, so the check validates the title. A template calls it like this:
+
+```yaml
+name: commit-validate
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+jobs:
+  commit-validate:
+    uses: KubeRocketCI/tmpl-ci/.github/workflows/commit-validate.yml@v1
+```
+
+The optional `pattern` input replaces the default regular expression. The check does not run on `main`, so `protect-templates.sh` does not make it a required check.
 
 ## Branch protection
 
